@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>System Monitoring Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; background:#f7f9fc; margin:0; padding:20px; }
+    .card { background:#fff; border-radius:8px; padding:18px; box-shadow:0 2px 8px rgba(0,0,0,0.06); max-width:700px; margin:24px auto; }
+    h1 { margin:0 0 8px 0; font-size:20px; }
+    .metrics { display:flex; gap:12px; flex-wrap:wrap; margin-top:12px; }
+    .metric { flex:1 1 150px; background:#fbfdff; padding:12px; border-radius:6px; border:1px solid #eef3fb; }
+    .label { font-size:12px; color:#666; }
+    .value { font-size:18px; font-weight:600; margin-top:6px; }
+    .small { font-size:12px; color:#888; margin-top:8px; }
+    .refresh { text-align:right; color:#555; font-size:13px; }
+    .footer { text-align:center; color:#777; font-size:13px; margin-top:10px; }
+    .bar { height:8px; background:#e9f2ff; border-radius:6px; overflow:hidden; margin-top:8px; }
+    .bar-fill { height:8px; background:#1976d2; width:0%; transition: width 0.5s; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>System Monitoring Dashboard</h1>
+    <div class="refresh">Auto-updates every 2 seconds</div>
+
+    <div class="metrics">
+      <div class="metric">
+        <div class="label">CPU Usage</div>
+        <div class="value" id="cpu_val">-- %</div>
+        <div class="bar"><div id="cpu_bar" class="bar-fill"></div></div>
+      </div>
+
+      <div class="metric">
+        <div class="label">Memory</div>
+        <div class="value" id="mem_val">-- / -- MB</div>
+        <div class="small" id="mem_percent">-- % used</div>
+        <div class="bar"><div id="mem_bar" class="bar-fill"></div></div>
+      </div>
+
+      <div class="metric">
+        <div class="label">Disk</div>
+        <div class="value" id="disk_val">-- / -- GB</div>
+        <div class="small" id="disk_percent">-- % used</div>
+        <div class="bar"><div id="disk_bar" class="bar-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="footer">
+      Local metrics collected with psutil • Backend: Flask • Visit <code>/metrics</code> for JSON
+    </div>
+  </div>
+
+<script>
+async function fetchMetrics(){
+  try{
+    const res = await fetch('/metrics');
+    if(!res.ok) throw new Error('Network response was not ok');
+    const data = await res.json();
+
+    document.getElementById('cpu_val').innerText = data.cpu_percent + ' %';
+    document.getElementById('cpu_bar').style.width = data.cpu_percent + '%';
+
+    document.getElementById('mem_val').innerText = data.memory_used_mb + ' / ' + data.memory_total_mb + ' MB';
+    document.getElementById('mem_percent').innerText = data.memory_percent + ' % used';
+    document.getElementById('mem_bar').style.width = data.memory_percent + '%';
+
+    document.getElementById('disk_val').innerText = data.disk_used_gb + ' / ' + data.disk_total_gb + ' GB';
+    document.getElementById('disk_percent').innerText = data.disk_percent + ' % used';
+    document.getElementById('disk_bar').style.width = data.disk_percent + '%';
+  }catch(err){
+    console.error('Failed to fetch metrics', err);
+  }
+}
+
+fetchMetrics();
+setInterval(fetchMetrics, 2000);
+</script>
+</body>
+</html>
